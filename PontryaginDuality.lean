@@ -13,6 +13,7 @@ public import PontryaginDuality.Fourier.CharacterSpace
 public import PontryaginDuality.Fourier.L1
 public import PontryaginDuality.Inversion.DualHaar
 public import PontryaginDuality.Inversion.Plancherel
+public import PontryaginDuality.Mathlib.Analysis.Normed.WithConv
 public import PontryaginDuality.Mathlib.MeasureTheory.Function.ContinuousMapDense
 public import PontryaginDuality.Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.WithDensity
 public import PontryaginDuality.Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.ZeroAtInfty

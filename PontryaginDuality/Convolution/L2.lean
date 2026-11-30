@@ -18,21 +18,20 @@ import PontryaginDuality.Mathlib.MeasureTheory.Function.ContinuousMapDense
 
 For a locally compact abelian group `G` with Haar measure `μ`, the convolution
 `f ⋆ g = ∫ y, f y • τ_y g ∂μ` of `f ∈ L¹(G)` and `g ∈ L²(G)` is in `L²(G)`, and `f ↦ (g ↦ f ⋆ g)`
-is an injective homomorphism of involutive algebras from `L¹(G)` to the bounded operators on
+is an injective `⋆`-homomorphism from `L¹(G) = WithConv (Lp 𝕜 1 μ)` to the bounded operators on
 `L²(G)`.
 
 ## Main definitions
 
 * `MeasureTheory.L1.convL2 f g`: the convolution of `f ∈ L¹(G)` and `g ∈ L²(G)`.
-* `MeasureTheory.L1.regularRep μ`: the regular representation, as a homomorphism of non-unital
-  algebras `L¹(G) →ₙₐ[𝕜] L²(G) →L[𝕜] L²(G)`.
+* `MeasureTheory.L1.regularRep μ`: the regular representation, as a non-unital `⋆`-algebra
+  homomorphism `WithConv (Lp 𝕜 1 μ) →⋆ₙₐ[𝕜] Lp 𝕜 2 μ →L[𝕜] Lp 𝕜 2 μ`.
 
 ## Main statements
 
 * `MeasureTheory.L1.coeFn_convL2_toLp`: on `L¹ ∩ L²`, the convolution `L¹ × L² → L²` is the
   product of `L¹(G)`.
-* `MeasureTheory.L1.regularRep_involution`: the regular representation turns the involution of
-  `L¹(G)` into the adjoint.
+* `MeasureTheory.L1.inner_convL2_involution`: the adjoint of `g ↦ f ⋆ g` is `g ↦ f⋆ ⋆ g`.
 * `MeasureTheory.L1.regularRep_injective`: the regular representation is injective.
 * `MeasureTheory.L1.exists_nhds_zero_norm_convL2_sub_lt`: approximate units.
 
@@ -140,14 +139,14 @@ theorem translate_convL2 (c : G) (f : Lp 𝕜 1 μ) (g : Lp 𝕜 2 μ) :
       rw [hy]
       simp
 
-theorem convL2_mul (f g : Lp 𝕜 1 μ) (h : Lp 𝕜 2 μ) :
-    convL2 (f * g) h = convL2 f (convL2 g h) := by
+theorem convL2_conv (f g : Lp 𝕜 1 μ) (h : Lp 𝕜 2 μ) :
+    convL2 (conv f g) h = convL2 f (convL2 g h) := by
   -- `convL2 · h` is continuous linear, so it commutes with the integral.
   let R : Lp 𝕜 1 μ →L[𝕜] Lp 𝕜 2 μ := LinearMap.mkContinuous
     { toFun := (convL2 · h), map_add' := (convL2_add_left · · h),
       map_smul' := (convL2_smul_left · · h) } ‖h‖
     fun k ↦ (norm_convL2_le k h).trans_eq (mul_comm _ _)
-  calc convL2 (f * g) h
+  calc convL2 (conv f g) h
     _ = ∫ y, convL2 (f y • (DomAddAct.mk (-y) +ᵥ g)) h ∂μ :=
       (R.integral_comp_comm (integrable_smul_translate f g)).symm
     _ = convL2 f (convL2 g h) := by
@@ -171,7 +170,7 @@ theorem inner_translate (c : G) (g h : Lp 𝕜 2 μ) :
 
 /-- On `L¹ ∩ L²`, the convolution `L¹ × L² → L²` is the product of `L¹(G)`. -/
 theorem coeFn_convL2_toLp (f : Lp 𝕜 1 μ) {g : G → 𝕜} (hg : Integrable g μ) (hg2 : MemLp g 2 μ) :
-    convL2 f (hg2.toLp g) =ᵐ[μ] (f * hg.toL1 g : Lp 𝕜 1 μ) := by
+    convL2 f (hg2.toLp g) =ᵐ[μ] conv f (hg.toL1 g) := by
   -- Compare the integrals over sets of finite measure: both are
   -- `∫ y, f y * ∫ x in s, g (-y + x) ∂μ ∂μ`.
   have htr (y : G) {p : ℝ≥0∞} (K : Lp 𝕜 p μ) (hK : K =ᵐ[μ] g) (s : Set G) :
@@ -197,56 +196,56 @@ theorem coeFn_convL2_toLp (f : Lp 𝕜 1 μ) {g : G → 𝕜} (hg : Integrable g
       simp_rw [L2.inner_indicatorConstLp_one hs hμs.ne, htr _ _ hg2.coeFn_toLp]
     _ = ∫ y, T (f y • (DomAddAct.mk (-y) +ᵥ hg.toL1 g)) ∂μ := by
       simp_rw [map_smul, hT, smul_eq_mul, htr _ _ hg.coeFn_toL1]
-    _ = ∫ x in s, (f * hg.toL1 g : Lp 𝕜 1 μ) x ∂μ := by
-      rw [← hT, mul_def, T.integral_comp_comm (integrable_smul_translate f _)]
+    _ = ∫ x in s, conv f (hg.toL1 g) x ∂μ := by
+      rw [← hT, conv, T.integral_comp_comm (integrable_smul_translate f _)]
 
 theorem convL2_toL1_toLp_comm {f g : G → 𝕜} (hf : Integrable f μ) (hf2 : MemLp f 2 μ)
     (hg : Integrable g μ) (hg2 : MemLp g 2 μ) :
     convL2 (hf.toL1 f) (hg2.toLp g) = convL2 (hg.toL1 g) (hf2.toLp f) := by
   refine Lp.ext ((coeFn_convL2_toLp _ hg hg2).trans ?_)
-  rw [mul_comm]
+  rw [conv_comm]
   exact (coeFn_convL2_toLp _ hf hf2).symm
 
-variable (μ) in
-/-- The regular representation of `L¹(G)` on `L²(G)`. -/
-noncomputable def regularRep : Lp 𝕜 1 μ →ₙₐ[𝕜] Lp 𝕜 2 μ →L[𝕜] Lp 𝕜 2 μ where
-  toFun f := LinearMap.mkContinuous
-    { toFun := convL2 f
-      map_add' := convL2_add_right f
-      map_smul' := fun c g ↦ convL2_smul_right c f g } ‖f‖ (norm_convL2_le f)
-  map_smul' c f := ContinuousLinearMap.ext fun g ↦ convL2_smul_left c f g
-  map_zero' := ContinuousLinearMap.ext fun g ↦ convL2_zero_left g
-  map_add' f g := ContinuousLinearMap.ext fun h ↦ convL2_add_left f g h
-  map_mul' f g := ContinuousLinearMap.ext fun h ↦ convL2_mul f g h
-
-@[simp]
-theorem regularRep_apply (f : Lp 𝕜 1 μ) (g : Lp 𝕜 2 μ) : regularRep μ f g = convL2 f g :=
-  rfl
-
-variable (μ) in
-/-- The regular representation turns the involution of `L¹(G)` into the adjoint. -/
-theorem regularRep_involution (f : Lp 𝕜 1 μ) :
-    regularRep μ (involution f) = star (regularRep μ f) := by
+/-- The adjoint of `g ↦ f ⋆ g` is `g ↦ f⋆ ⋆ g`. -/
+theorem inner_convL2_involution (f : Lp 𝕜 1 μ) (g h : Lp 𝕜 2 μ) :
+    inner 𝕜 (convL2 (involution f) g) h = inner 𝕜 g (convL2 f h) := by
   -- `τ_y` is unitary with adjoint `τ_{-y}`, hence
-  -- `⟪f ⋆ g, h⟫ = ∫ y, conj (f y) * ⟪g, τ_{-y} h⟫ ∂μ = ⟪g, involution f ⋆ h⟫`.
-  rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.eq_adjoint_iff]
-  intro g h
-  rw [regularRep_apply, regularRep_apply, inner_convL2, ← inner_conj_symm, inner_convL2,
-    ← integral_conj, ← integral_neg_eq_self (fun y ↦ f y * inner 𝕜 g (DomAddAct.mk (-y) +ᵥ h)) μ]
+  -- `⟪f⋆ ⋆ g, h⟫ = ∫ y, f y * ⟪g, τ_y h⟫ ∂μ = ⟪g, f ⋆ h⟫`.
+  rw [inner_convL2, ← inner_conj_symm, inner_convL2, ← integral_conj,
+    ← integral_neg_eq_self (fun y ↦ f y * inner 𝕜 g (DomAddAct.mk (-y) +ᵥ h)) μ]
   refine integral_congr_ae ?_
   filter_upwards [coeFn_involution f] with y hy
   rw [hy, map_mul, starRingEnd_self_apply, inner_conj_symm, inner_translate, neg_neg]
 
 variable (μ) in
+/-- The regular representation of `L¹(G)` on `L²(G)`. -/
+noncomputable def regularRep : WithConv (Lp 𝕜 1 μ) →⋆ₙₐ[𝕜] Lp 𝕜 2 μ →L[𝕜] Lp 𝕜 2 μ where
+  toFun f := LinearMap.mkContinuous
+    { toFun := convL2 f.ofConv
+      map_add' := convL2_add_right f.ofConv
+      map_smul' := fun c g ↦ convL2_smul_right c f.ofConv g } ‖f‖ (norm_convL2_le f.ofConv)
+  map_smul' c f := ContinuousLinearMap.ext fun g ↦ convL2_smul_left c f.ofConv g
+  map_zero' := ContinuousLinearMap.ext fun g ↦ convL2_zero_left g
+  map_add' f g := ContinuousLinearMap.ext fun h ↦ convL2_add_left f.ofConv g.ofConv h
+  map_mul' f g := ContinuousLinearMap.ext fun h ↦ convL2_conv f.ofConv g.ofConv h
+  map_star' f := by
+    rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.eq_adjoint_iff]
+    exact inner_convL2_involution f.ofConv
+
+@[simp]
+theorem regularRep_apply (f : WithConv (Lp 𝕜 1 μ)) (g : Lp 𝕜 2 μ) :
+    regularRep μ f g = convL2 f.ofConv g :=
+  rfl
+
+variable (μ) in
 /-- The regular representation of `L¹(G)` is injective. -/
-theorem regularRep_injective :
-    Function.Injective (regularRep μ : Lp 𝕜 1 μ → Lp 𝕜 2 μ →L[𝕜] Lp 𝕜 2 μ) := by
-  -- If `f ⋆ g = 0` for all `g ∈ L²`, then `f * u = 0` in `L¹` for all `u ∈ L¹ ∩ L²`
-  -- (`coeFn_convL2_toLp`), hence `f = 0` by `exists_nhds_zero_norm_mul_sub_lt`.
+theorem regularRep_injective : Function.Injective (regularRep μ (𝕜 := 𝕜)) := by
+  -- If `f ⋆ g = 0` for all `g ∈ L²`, then `f ⋆ u = 0` in `L¹` for all `u ∈ L¹ ∩ L²`
+  -- (`coeFn_convL2_toLp`), hence `f = 0` by `exists_nhds_zero_norm_conv_sub_lt`.
   refine (injective_iff_map_eq_zero (regularRep μ)).2 fun f hf ↦ ?_
   refine norm_le_zero_iff.1 (le_of_forall_pos_lt_add fun ε hε ↦ ?_)
   rw [zero_add]
-  obtain ⟨U, hU, h⟩ := exists_nhds_zero_norm_mul_sub_lt f hε
+  obtain ⟨U, hU, h⟩ := exists_nhds_zero_norm_conv_sub_lt f.ofConv hε
   obtain ⟨K, ⟨hK0, hK, hK'⟩, hKU⟩ := (isCompact_isClosed_basis_nhds (0 : G)).mem_iff.1 hU
   have hμK : μ K ≠ ∞ := hK.measure_lt_top.ne
   have hμK0 : 0 < μ.real K := ENNReal.toReal_pos (measure_pos_of_mem_nhds μ hK0).ne' hμK
@@ -255,8 +254,8 @@ theorem regularRep_injective :
   have hu2 : MemLp (K.indicator fun _ ↦ ((μ.real K)⁻¹ : 𝕜)) 2 μ :=
     memLp_indicator_const 2 hK'.nullMeasurableSet _ (Or.inr hμK)
   have hu : hu1.toL1 _ =ᵐ[μ] K.indicator fun _ ↦ ((μ.real K)⁻¹ : 𝕜) := hu1.coeFn_toL1
-  have h0 : f * hu1.toL1 _ = 0 := by
-    refine Lp.ext ((coeFn_convL2_toLp f hu1 hu2).symm.trans ?_)
+  have h0 : conv f.ofConv (hu1.toL1 _) = 0 := by
+    refine Lp.ext ((coeFn_convL2_toLp f.ofConv hu1 hu2).symm.trans ?_)
     rw [← regularRep_apply, hf, zero_apply]
     exact (Lp.coeFn_zero 𝕜 2 μ).trans (Lp.coeFn_zero 𝕜 1 μ).symm
   have hn : ‖hu1.toL1 (K.indicator fun _ ↦ ((μ.real K)⁻¹ : 𝕜))‖ = 1 := by
@@ -265,7 +264,7 @@ theorem regularRep_injective :
       integral_indicator_const _ hK'.measurableSet]
     simp [hμK0.ne', abs_of_pos hμK0]
   have := h (hu1.toL1 _) ?_ hn ?_
-  · rwa [mul_comm, h0, zero_sub, norm_neg] at this
+  · rwa [conv_comm, h0, zero_sub, norm_neg] at this
   · filter_upwards [hu] with x hx
     rw [hx]
     by_cases hxK : x ∈ K <;> simp [hxK, abs_of_pos hμK0]

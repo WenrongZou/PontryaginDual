@@ -29,7 +29,7 @@ Let `G` be a locally compact abelian group with a Haar measure `μ`. The Fourier
 
 * `AddPontryaginDual.continuous_fourierIntegral`: the Fourier transform of an integrable function
   is continuous.
-* `AddPontryaginDual.fourierIntegral_mul`: the Fourier transform turns the convolution product of
+* `AddPontryaginDual.fourierIntegral_conv`: the Fourier transform turns the convolution product of
   `L¹(G)` into the pointwise product.
 
 ## Implementation notes
@@ -379,8 +379,8 @@ theorem fourierIntegral_coeFn_vadd (a : G) (f : Lp E 1 μ) (χ : AddPontryaginDu
 end Lp
 
 /-- The Fourier transform turns the convolution product of `L¹(G)` into the pointwise product. -/
-theorem fourierIntegral_mul (f g : Lp ℂ 1 μ) (χ : AddPontryaginDual G) :
-    fourierIntegral μ (f * g : Lp ℂ 1 μ) χ = fourierIntegral μ f χ * fourierIntegral μ g χ := by
+theorem fourierIntegral_conv (f g : Lp ℂ 1 μ) (χ : AddPontryaginDual G) :
+    fourierIntegral μ (L1.conv f g) χ = fourierIntegral μ f χ * fourierIntegral μ g χ := by
   -- `fourierIntegral μ · χ` is continuous linear, so it commutes with the integral.
   let T : Lp ℂ 1 μ →L[ℂ] ℂ := LinearMap.mkContinuous
     { toFun := fun h ↦ fourierIntegral μ h χ
@@ -389,7 +389,7 @@ theorem fourierIntegral_mul (f g : Lp ℂ 1 μ) (χ : AddPontryaginDual G) :
     fun h ↦ (norm_fourierIntegral_coeFn_le h χ).trans_eq (one_mul _).symm
   have hT (y : G) : T (DomAddAct.mk (-y) +ᵥ g) = χ.toAddChar (-y) • fourierIntegral μ g χ :=
     fourierIntegral_coeFn_vadd (-y) g χ
-  calc fourierIntegral μ (f * g : Lp ℂ 1 μ) χ
+  calc fourierIntegral μ (L1.conv f g) χ
     _ = ∫ y, T (f y • (DomAddAct.mk (-y) +ᵥ g)) ∂μ :=
       (T.integral_comp_comm (L1.integrable_smul_translate f g)).symm
     _ = ∫ y, χ.toAddChar (-y) • f y * fourierIntegral μ g χ ∂μ := by

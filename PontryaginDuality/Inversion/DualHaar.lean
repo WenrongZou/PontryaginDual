@@ -54,7 +54,7 @@ function with compact support whose Fourier transform does not vanish on the sup
 
 @[expose] public section
 
-open MeasureTheory Measure Filter Topology
+open MeasureTheory Measure Filter Topology WithConv
 open scoped ComplexConjugate ENNReal NNReal ZeroAtInfty CompactlySupported
 
 namespace AddPontryaginDual
@@ -78,9 +78,10 @@ theorem exists_hasCompactSupport_fourierIntegral_ne_zero {K : Set (AddPontryagin
   have hgi : Integrable g μ := memLp_one_iff_integrable.1 hg1
   have hi : Integrable (⇑φ - g) μ := (L1.integrable_coeFn φ).sub hgi
   refine ⟨g, hg, hgc, fun χ hχ h0 ↦ ?_⟩
-  have h1 : ‖fourierL1 μ φ χ - fourierIntegral μ g χ‖ ≤ 1 / 2 := by
-    have e : fourierL1 μ φ χ - fourierIntegral μ g χ = fourierIntegral μ (⇑φ - g) χ := by
-      rw [fourierL1_apply, fourierIntegral_apply, fourierIntegral_apply, fourierIntegral_apply,
+  have h1 : ‖fourierL1 μ (toConv φ) χ - fourierIntegral μ g χ‖ ≤ 1 / 2 := by
+    have e : fourierL1 μ (toConv φ) χ - fourierIntegral μ g χ =
+        fourierIntegral μ (⇑φ - g) χ := by
+      rw [fourierL1_toConv, fourierIntegral_apply, fourierIntegral_apply, fourierIntegral_apply,
         ← integral_sub ((fourierIntegral_convergent_iff χ).2 (L1.integrable_coeFn φ))
           ((fourierIntegral_convergent_iff χ).2 hgi)]
       simp only [Pi.sub_apply, smul_sub]
@@ -91,7 +92,7 @@ theorem exists_hasCompactSupport_fourierIntegral_ne_zero {K : Set (AddPontryagin
       ENNReal.toReal_ofReal (by norm_num)] at h
   have h2 := hφ χ hχ
   rw [h0, sub_zero] at h1
-  have := norm_sub_norm_le (1 : ℂ) (1 - fourierL1 μ φ χ)
+  have := norm_sub_norm_le (1 : ℂ) (1 - fourierL1 μ (toConv φ) χ)
   rw [sub_sub_cancel, norm_one, norm_sub_rev] at this
   linarith
 
@@ -105,7 +106,7 @@ theorem integral_mul_sq_fourierIntegral_spectralMeasure_comm {f g : G → ℂ} (
   -- TS II §1 n°3, (15): `Ff • μ_g = Fg • μ_f`. Both sides are the integral of `Φ` against the
   -- spectral measure of `f ⋆ g = g ⋆ f`.
   have e {h : G → ℂ} (hh : Integrable h μ) (χ : AddPontryaginDual G) :
-      fourierL1 μ (hh.toL1 h) χ = fourierIntegral μ h χ :=
+      fourierL1 μ (toConv (hh.toL1 h)) χ = fourierIntegral μ h χ :=
     congr_fun (fourierIntegral_congr_ae hh.coeFn_toL1) χ
   have h1 := integral_spectralMeasure_convL2 μ (hf.toL1 f) (hg2.toLp g) Φ
   have h2 := integral_spectralMeasure_convL2 μ (hg.toL1 g) (hf2.toLp f) Φ
@@ -416,16 +417,17 @@ private theorem spectralMeasure_toAddChar_smul (hg2 : MemLp g 2 μ) :
         ∫ χ, Φ χ ∂Measure.map (η + ·) (spectralMeasure μ (hg2.toLp g)) := by
     refine (denseRange_fourierL1 μ).induction_on Φ (isClosed_eq
       (continuous_integral_zeroAtInfty _) (continuous_integral_zeroAtInfty _)) fun φ ↦ ?_
-    have hφ' : Integrable (fun x ↦ (-η).toAddChar x • φ x) μ :=
-      integrable_toAddChar_smul (-η) (L1.integrable_coeFn φ)
-    have e (χ : AddPontryaginDual G) : fourierL1 μ φ (η + χ) = fourierL1 μ (hφ'.toL1 _) χ := by
-      rw [fourierL1_apply, fourierL1_apply, fourierIntegral_congr_ae hφ'.coeFn_toL1,
+    have hφ' : Integrable (fun x ↦ (-η).toAddChar x • φ.ofConv x) μ :=
+      integrable_toAddChar_smul (-η) (L1.integrable_coeFn φ.ofConv)
+    have e (χ : AddPontryaginDual G) :
+        fourierL1 μ φ (η + χ) = fourierL1 μ (toConv (hφ'.toL1 _)) χ := by
+      rw [fourierL1_apply, fourierL1_toConv, fourierIntegral_congr_ae hφ'.coeFn_toL1,
         fourierIntegral_toAddChar_smul, sub_neg_eq_add, add_comm]
     rw [(measurableEmbedding_addLeft η).integral_map]
     simp_rw [e]
     rw [integral_spectralMeasure, integral_spectralMeasure, fourierMultiplier_fourierL1,
-      fourierMultiplier_fourierL1, L1.regularRep_apply, L1.regularRep_apply, L1.inner_convL2,
-      L1.inner_convL2]
+      fourierMultiplier_fourierL1, L1.regularRep_apply, L1.regularRep_apply,
+      ofConv_toConv (hφ'.toL1 _), L1.inner_convL2, L1.inner_convL2]
     refine integral_congr_ae ?_
     filter_upwards [hφ'.coeFn_toL1] with y hy
     rw [hy, inner_toLp_vadd_toAddChar_smul η hg2]
