@@ -58,7 +58,7 @@ Mathlib which represents it when `f₁ = f₂`.
 
 @[expose] public section
 
-open MeasureTheory Measure Filter Topology WithConv
+open MeasureTheory Measure Filter Topology L1Conv
 open scoped ComplexOrder ComplexConjugate ZeroAtInfty ENNReal
 
 namespace AddPontryaginDual
@@ -72,7 +72,7 @@ variable {G : Type*} [AddCommGroup G] [TopologicalSpace G] [IsTopologicalAddGrou
 /-- `C₀(AddPontryaginDual G, ℂ)` is the enveloping C⋆-algebra of `L¹(G)`: every `⋆`-homomorphism
 from `L¹(G)` to a C⋆-algebra is bounded by the uniform norm of the Fourier transform. -/
 theorem norm_map_le_norm_fourierL1 {B : Type*} [NonUnitalCStarAlgebra B]
-    (π : WithConv (Lp ℂ 1 μ) →⋆ₙₐ[ℂ] B) (f : WithConv (Lp ℂ 1 μ)) :
+    (π : L1Conv ℂ μ →⋆ₙₐ[ℂ] B) (f : L1Conv ℂ μ) :
     ‖π f‖ ≤ ‖fourierL1 μ f‖ := by
   -- Let `h = star f * f`. Then `‖π f‖ ^ 2 = ‖π h‖`, which is the spectral radius of `π h`
   -- since `π h` is self-adjoint (TS I §6 n°3, (2)). A homomorphism does not increase the spectral
@@ -95,13 +95,13 @@ theorem norm_map_le_norm_fourierL1 {B : Type*} [NonUnitalCStarAlgebra B]
 
 /-- The norm of the convolution operator `g ↦ f ⋆ g` on `L²(G)` is bounded by the uniform norm of
 the Fourier transform of `f`. -/
-theorem norm_regularRep_le (f : WithConv (Lp ℂ 1 μ)) : ‖L1.regularRep μ f‖ ≤ ‖fourierL1 μ f‖ :=
+theorem norm_regularRep_le (f : L1Conv ℂ μ) : ‖L1.regularRep μ f‖ ≤ ‖fourierL1 μ f‖ :=
   norm_map_le_norm_fourierL1 μ (L1.regularRep μ) f
 
 theorem norm_convL2_le_norm_fourierL1_mul (f : Lp ℂ 1 μ) (g : Lp ℂ 2 μ) :
-    ‖L1.convL2 f g‖ ≤ ‖fourierL1 μ (toConv f)‖ * ‖g‖ :=
-  ((L1.regularRep μ (toConv f)).le_opNorm g).trans
-    (mul_le_mul_of_nonneg_right (norm_regularRep_le μ (toConv f)) (norm_nonneg g))
+    ‖L1.convL2 f g‖ ≤ ‖fourierL1 μ (toL1Conv f)‖ * ‖g‖ :=
+  ((L1.regularRep μ (toL1Conv f)).le_opNorm g).trans
+    (mul_le_mul_of_nonneg_right (norm_regularRep_le μ (toL1Conv f)) (norm_nonneg g))
 
 /-- The Fourier transform is injective on `L¹(G)`. -/
 theorem fourierL1_injective : Function.Injective (fourierL1 μ) := by
@@ -122,7 +122,7 @@ noncomputable def fourierMultiplier :
     { toFun := L1.regularRep μ, map_add' := map_add _, map_smul' := map_smul _ }
     { toFun := fourierL1 μ, map_add' := map_add _, map_smul' := map_smul _ }
 
-theorem fourierMultiplier_fourierL1 (f : WithConv (Lp ℂ 1 μ)) :
+theorem fourierMultiplier_fourierL1 (f : L1Conv ℂ μ) :
     fourierMultiplier μ (fourierL1 μ f) = L1.regularRep μ f :=
   LinearMap.extendOfNorm_eq (denseRange_fourierL1 μ)
     ⟨1, fun f ↦ (norm_regularRep_le μ f).trans_eq (one_mul _).symm⟩ f
@@ -156,11 +156,11 @@ theorem fourierMultiplier_star (Φ : C₀(AddPontryaginDual G, ℂ)) :
 and such that `φ ⋆ f` is close to `f`. -/
 theorem exists_fourierL1_sub_one_lt_convL2_sub_lt {K : Set (AddPontryaginDual G)}
     (hK : IsCompact K) (f : Lp ℂ 2 μ) {ε : ℝ} (hε : 0 < ε) :
-    ∃ φ : Lp ℂ 1 μ, ‖φ‖ ≤ 1 ∧ (∀ χ ∈ K, ‖fourierL1 μ (toConv φ) χ - 1‖ < ε) ∧
+    ∃ φ : Lp ℂ 1 μ, ‖φ‖ ≤ 1 ∧ (∀ χ ∈ K, ‖fourierL1 μ (toL1Conv φ) χ - 1‖ < ε) ∧
       ‖L1.convL2 φ f - f‖ < ε := by
   -- TS II §1 n°3, Lemme 1. Take `φ ≥ 0` with integral `1` supported in a small neighborhood `W` of
   -- `0`. Since `K` is compact for the compact-open topology, `‖χ x - 1‖ < ε` for all `χ ∈ K` and
-  -- `x ∈ W` if `W` is small, hence `‖fourierL1 μ (toConv φ) χ - 1‖ < ε`. The last property is
+  -- `x ∈ W` if `W` is small, hence `‖fourierL1 μ (toL1Conv φ) χ - 1‖ < ε`. The last property is
   -- `L1.exists_nhds_zero_norm_convL2_sub_lt`.
   obtain ⟨U, hU, h⟩ := L1.exists_nhds_zero_norm_convL2_sub_lt f hε
   have hV : ∀ᶠ x in 𝓝 (0 : G), ∀ χ ∈ K, ‖(χ.toAddChar (-x) : ℂ) - 1‖ < ε / 2 := by
@@ -185,16 +185,16 @@ theorem exists_fourierL1_sub_one_lt_convL2_sub_lt {K : Set (AddPontryaginDual G)
   refine ⟨hu1.toL1 _, hn.le, fun χ hχ ↦ ?_, h _ ?_ hn ?_⟩
   · have hc : Continuous fun x : G ↦ (χ.toAddChar (-x) : ℂ) :=
       continuous_subtype_val.comp (χ.continuous_toAddChar.comp continuous_neg)
-    have h1 : fourierL1 μ (toConv (hu1.toL1 _)) χ =
+    have h1 : fourierL1 μ (toL1Conv (hu1.toL1 _)) χ =
         ∫ x in W, (χ.toAddChar (-x) : ℂ) * ((μ.real W)⁻¹ : ℂ) ∂μ := by
-      rw [fourierL1_toConv, fourierIntegral_congr_ae hu, fourierIntegral_apply,
+      rw [fourierL1_toL1Conv, fourierIntegral_congr_ae hu, fourierIntegral_apply,
         ← integral_indicator hW'.measurableSet]
       refine integral_congr_ae (.of_forall fun x ↦ ?_)
       by_cases hx : x ∈ W <;> simp [hx, Circle.smul_def]
     have h2 : ∫ _ in W, ((μ.real W)⁻¹ : ℂ) ∂μ = 1 := by
       rw [setIntegral_const, Complex.real_smul, mul_inv_cancel₀]
       exact_mod_cast hμW0.ne'
-    have h3 : fourierL1 μ (toConv (hu1.toL1 _)) χ - 1 =
+    have h3 : fourierL1 μ (toL1Conv (hu1.toL1 _)) χ - 1 =
         ∫ x in W, ((χ.toAddChar (-x) : ℂ) * ((μ.real W)⁻¹ : ℂ) - ((μ.real W)⁻¹ : ℂ)) ∂μ := by
       have hi : IntegrableOn (fun x ↦ (χ.toAddChar (-x) : ℂ) * ((μ.real W)⁻¹ : ℂ)) W μ :=
         (hc.mul continuous_const).continuousOn.integrableOn_compact' hW hW'.measurableSet
@@ -227,9 +227,9 @@ theorem spectralCLM_apply (f g : Lp ℂ 2 μ) (Φ : C₀(AddPontryaginDual G, �
 the elements of `L¹(G)`. If `f` and `g` are in `L¹ ∩ L²`, this is the value at `0` of
 `φ * f * g⋆`. -/
 theorem spectralCLM_fourierL1 (f g : Lp ℂ 2 μ) (φ : Lp ℂ 1 μ) :
-    spectralCLM μ f g (fourierL1 μ (toConv φ)) = inner ℂ g (L1.convL2 φ f) := by
+    spectralCLM μ f g (fourierL1 μ (toL1Conv φ)) = inner ℂ g (L1.convL2 φ f) := by
   -- TS II §1 n°3, Lemme 2.
-  rw [spectralCLM_apply, fourierMultiplier_fourierL1, L1.regularRep_apply, ofConv_toConv]
+  rw [spectralCLM_apply, fourierMultiplier_fourierL1, L1.regularRep_apply, ofL1Conv_toL1Conv]
 
 theorem spectralCLM_self_mul_star_nonneg (f : Lp ℂ 2 μ) (Φ : C₀(AddPontryaginDual G, ℂ)) :
     0 ≤ spectralCLM μ f f (Φ * star Φ) := by
@@ -286,7 +286,7 @@ theorem spectralMeasure_univ (f : Lp ℂ 2 μ) : spectralMeasure μ f Set.univ =
     rw [measureReal_compl hK.measurableSet]
     exact sub_le_iff_le_add'.2 h
   obtain ⟨φ, hφ1, hφK, hφf⟩ := exists_fourierL1_sub_one_lt_convL2_sub_lt μ hK f hδ0
-  set F := fourierL1 μ (toConv φ)
+  set F := fourierL1 μ (toL1Conv φ)
   have hint : Integrable (F) m :=
     .of_bound (map_continuous _).aestronglyMeasurable ‖F‖
       (.of_forall (F).norm_apply_le_norm)
@@ -305,7 +305,7 @@ theorem spectralMeasure_univ (f : Lp ℂ 2 μ) : spectralMeasure μ f Set.univ =
         · simpa [hχ] using (hφK χ hχ).le
         · have : ‖F χ - 1‖ ≤ 1 + 1 :=
             (norm_sub_le _ _).trans (add_le_add (((F).norm_apply_le_norm χ).trans
-              ((norm_fourierL1_le μ (toConv φ)).trans hφ1)) (by simp))
+              ((norm_fourierL1_le μ (toL1Conv φ)).trans hφ1)) (by simp))
           simpa [hχ] using this.trans (by linarith)
       _ = δ * m.real Set.univ + 2 * m.real Kᶜ := by
         rw [integral_add (integrable_const _)
@@ -332,15 +332,15 @@ theorem spectralMeasure_univ (f : Lp ℂ 2 μ) : spectralMeasure μ f Set.univ =
 theorem integral_spectralMeasure_convL2 (φ : Lp ℂ 1 μ) (f : Lp ℂ 2 μ)
     (Φ : C₀(AddPontryaginDual G, ℂ)) :
     ∫ χ, Φ χ ∂spectralMeasure μ (L1.convL2 φ f) =
-      ∫ χ, Φ χ * ‖fourierL1 μ (toConv φ) χ‖ ^ 2 ∂spectralMeasure μ f := by
+      ∫ χ, Φ χ * ‖fourierL1 μ (toL1Conv φ) χ‖ ^ 2 ∂spectralMeasure μ f := by
   -- By `fourierMultiplier_mul` and `fourierMultiplier_star`,
   -- `⟪φ ⋆ f, fourierMultiplier μ Φ (φ ⋆ f)⟫ = ⟪f, fourierMultiplier μ (star Fφ * Φ * Fφ) f⟫`.
   have h := integral_spectralMeasure μ f
-    (star (fourierL1 μ (toConv φ)) * Φ * fourierL1 μ (toConv φ))
+    (star (fourierL1 μ (toL1Conv φ)) * Φ * fourierL1 μ (toL1Conv φ))
   rw [fourierMultiplier_mul, fourierMultiplier_mul, fourierMultiplier_star,
     fourierMultiplier_fourierL1, mul_apply_eq_comp, mul_apply_eq_comp,
     ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right,
-    L1.regularRep_apply, ofConv_toConv] at h
+    L1.regularRep_apply, ofL1Conv_toL1Conv] at h
   rw [integral_spectralMeasure, ← h]
   refine integral_congr_ae (.of_forall fun χ ↦ ?_)
   simp only [FunLike.coe_mul, ZeroAtInftyContinuousMap.coe_star, Pi.mul_apply,

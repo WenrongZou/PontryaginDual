@@ -18,14 +18,14 @@ import PontryaginDuality.Mathlib.MeasureTheory.Function.ContinuousMapDense
 
 For a locally compact abelian group `G` with Haar measure `μ`, the convolution
 `f ⋆ g = ∫ y, f y • τ_y g ∂μ` of `f ∈ L¹(G)` and `g ∈ L²(G)` is in `L²(G)`, and `f ↦ (g ↦ f ⋆ g)`
-is an injective `⋆`-homomorphism from `L¹(G) = WithConv (Lp 𝕜 1 μ)` to the bounded operators on
+is an injective `⋆`-homomorphism from `L¹(G) = L1Conv 𝕜 μ` to the bounded operators on
 `L²(G)`.
 
 ## Main definitions
 
 * `MeasureTheory.L1.convL2 f g`: the convolution of `f ∈ L¹(G)` and `g ∈ L²(G)`.
 * `MeasureTheory.L1.regularRep μ`: the regular representation, as a non-unital `⋆`-algebra
-  homomorphism `WithConv (Lp 𝕜 1 μ) →⋆ₙₐ[𝕜] Lp 𝕜 2 μ →L[𝕜] Lp 𝕜 2 μ`.
+  homomorphism `L1Conv 𝕜 μ →⋆ₙₐ[𝕜] Lp 𝕜 2 μ →L[𝕜] Lp 𝕜 2 μ`.
 
 ## Main statements
 
@@ -219,22 +219,22 @@ theorem inner_convL2_involution (f : Lp 𝕜 1 μ) (g h : Lp 𝕜 2 μ) :
 
 variable (μ) in
 /-- The regular representation of `L¹(G)` on `L²(G)`. -/
-noncomputable def regularRep : WithConv (Lp 𝕜 1 μ) →⋆ₙₐ[𝕜] Lp 𝕜 2 μ →L[𝕜] Lp 𝕜 2 μ where
+noncomputable def regularRep : L1Conv 𝕜 μ →⋆ₙₐ[𝕜] Lp 𝕜 2 μ →L[𝕜] Lp 𝕜 2 μ where
   toFun f := LinearMap.mkContinuous
-    { toFun := convL2 f.ofConv
-      map_add' := convL2_add_right f.ofConv
-      map_smul' := fun c g ↦ convL2_smul_right c f.ofConv g } ‖f‖ (norm_convL2_le f.ofConv)
-  map_smul' c f := ContinuousLinearMap.ext fun g ↦ convL2_smul_left c f.ofConv g
+    { toFun := convL2 f.ofL1Conv
+      map_add' := convL2_add_right f.ofL1Conv
+      map_smul' := fun c g ↦ convL2_smul_right c f.ofL1Conv g } ‖f‖ (norm_convL2_le f.ofL1Conv)
+  map_smul' c f := ContinuousLinearMap.ext fun g ↦ convL2_smul_left c f.ofL1Conv g
   map_zero' := ContinuousLinearMap.ext fun g ↦ convL2_zero_left g
-  map_add' f g := ContinuousLinearMap.ext fun h ↦ convL2_add_left f.ofConv g.ofConv h
-  map_mul' f g := ContinuousLinearMap.ext fun h ↦ convL2_conv f.ofConv g.ofConv h
+  map_add' f g := ContinuousLinearMap.ext fun h ↦ convL2_add_left f.ofL1Conv g.ofL1Conv h
+  map_mul' f g := ContinuousLinearMap.ext fun h ↦ convL2_conv f.ofL1Conv g.ofL1Conv h
   map_star' f := by
     rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.eq_adjoint_iff]
-    exact inner_convL2_involution f.ofConv
+    exact inner_convL2_involution f.ofL1Conv
 
 @[simp]
-theorem regularRep_apply (f : WithConv (Lp 𝕜 1 μ)) (g : Lp 𝕜 2 μ) :
-    regularRep μ f g = convL2 f.ofConv g :=
+theorem regularRep_apply (f : L1Conv 𝕜 μ) (g : Lp 𝕜 2 μ) :
+    regularRep μ f g = convL2 f.ofL1Conv g :=
   rfl
 
 variable (μ) in
@@ -245,7 +245,7 @@ theorem regularRep_injective : Function.Injective (regularRep μ (𝕜 := 𝕜))
   refine (injective_iff_map_eq_zero (regularRep μ)).2 fun f hf ↦ ?_
   refine norm_le_zero_iff.1 (le_of_forall_pos_lt_add fun ε hε ↦ ?_)
   rw [zero_add]
-  obtain ⟨U, hU, h⟩ := exists_nhds_zero_norm_conv_sub_lt f.ofConv hε
+  obtain ⟨U, hU, h⟩ := exists_nhds_zero_norm_conv_sub_lt f.ofL1Conv hε
   obtain ⟨K, ⟨hK0, hK, hK'⟩, hKU⟩ := (isCompact_isClosed_basis_nhds (0 : G)).mem_iff.1 hU
   have hμK : μ K ≠ ∞ := hK.measure_lt_top.ne
   have hμK0 : 0 < μ.real K := ENNReal.toReal_pos (measure_pos_of_mem_nhds μ hK0).ne' hμK
@@ -254,8 +254,8 @@ theorem regularRep_injective : Function.Injective (regularRep μ (𝕜 := 𝕜))
   have hu2 : MemLp (K.indicator fun _ ↦ ((μ.real K)⁻¹ : 𝕜)) 2 μ :=
     memLp_indicator_const 2 hK'.nullMeasurableSet _ (Or.inr hμK)
   have hu : hu1.toL1 _ =ᵐ[μ] K.indicator fun _ ↦ ((μ.real K)⁻¹ : 𝕜) := hu1.coeFn_toL1
-  have h0 : conv f.ofConv (hu1.toL1 _) = 0 := by
-    refine Lp.ext ((coeFn_convL2_toLp f.ofConv hu1 hu2).symm.trans ?_)
+  have h0 : conv f.ofL1Conv (hu1.toL1 _) = 0 := by
+    refine Lp.ext ((coeFn_convL2_toLp f.ofL1Conv hu1 hu2).symm.trans ?_)
     rw [← regularRep_apply, hf, zero_apply]
     exact (Lp.coeFn_zero 𝕜 2 μ).trans (Lp.coeFn_zero 𝕜 1 μ).symm
   have hn : ‖hu1.toL1 (K.indicator fun _ ↦ ((μ.real K)⁻¹ : 𝕜))‖ = 1 := by

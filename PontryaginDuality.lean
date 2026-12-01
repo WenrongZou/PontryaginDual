@@ -1,6 +1,7 @@
 module
 
 public import PontryaginDuality.Convolution.L1Algebra
+public import PontryaginDuality.Convolution.L1Conv
 public import PontryaginDuality.Convolution.L2
 public import PontryaginDuality.Duality.Basic
 public import PontryaginDuality.Duality.DoubleDual
@@ -13,7 +14,6 @@ public import PontryaginDuality.Fourier.CharacterSpace
 public import PontryaginDuality.Fourier.L1
 public import PontryaginDuality.Inversion.DualHaar
 public import PontryaginDuality.Inversion.Plancherel
-public import PontryaginDuality.Mathlib.Analysis.Normed.WithConv
 public import PontryaginDuality.Mathlib.MeasureTheory.Function.ContinuousMapDense
 public import PontryaginDuality.Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.WithDensity
 public import PontryaginDuality.Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.ZeroAtInfty

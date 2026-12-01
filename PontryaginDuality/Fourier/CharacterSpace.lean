@@ -23,7 +23,7 @@ transform is the Gelfand transform of `L¹(G)`.
   `f ↦ fourierIntegral μ f χ` on `L¹(G; E)`.
 * `AddPontryaginDual.toCharacterSpace μ χ`: the character of `L¹(G)` associated with `χ`.
 * `AddPontryaginDual.characterSpaceHomeomorph μ`: the homeomorphism
-  `AddPontryaginDual G ≃ₜ characterSpace ℂ (WithConv (Lp ℂ 1 μ))`.
+  `AddPontryaginDual G ≃ₜ characterSpace ℂ (L1Conv ℂ μ)`.
 
 ## Main statements
 
@@ -39,7 +39,7 @@ transform is the Gelfand transform of `L¹(G)`.
 
 @[expose] public section
 
-open MeasureTheory Measure Filter Topology WeakDual WithConv
+open MeasureTheory Measure Filter Topology WeakDual L1Conv
 open scoped ENNReal
 
 namespace AddPontryaginDual
@@ -72,16 +72,16 @@ theorem norm_fourierIntegralCLM_le (χ : AddPontryaginDual G) :
 `L¹(G)`. -/
 theorem toWeakDual_fourierIntegralCLM_mem_characterSpace (χ : AddPontryaginDual G) :
     StrongDual.toWeakDual ((fourierIntegralCLM μ χ).comp
-      (WithConv.linearIsometryEquiv ℂ (Lp ℂ 1 μ) : WithConv (Lp ℂ 1 μ) →L[ℂ] Lp ℂ 1 μ)) ∈
-      characterSpace ℂ (WithConv (Lp ℂ 1 μ)) := by
-  refine ⟨fun h ↦ ?_, fun f g ↦ fourierIntegral_conv f.ofConv g.ofConv χ⟩
+      (L1Conv.linearIsometryEquiv ℂ μ : L1Conv ℂ μ →L[ℂ] Lp ℂ 1 μ)) ∈
+      characterSpace ℂ (L1Conv ℂ μ) := by
+  refine ⟨fun h ↦ ?_, fun f g ↦ fourierIntegral_conv f.ofL1Conv g.ofL1Conv χ⟩
   -- If `K` is a compact neighborhood of `0`, the Fourier transform of `χ • 1_K` at `χ` is `μ K`.
   obtain ⟨K, hK0, hK, hK'⟩ := exists_mem_nhds_isCompact_isClosed (0 : G)
   have hg : Integrable (K.indicator fun _ ↦ (1 : ℂ)) μ :=
     (integrableOn_const hK.measure_lt_top.ne).integrable_indicator hK'.measurableSet
   have hf : Integrable (fun x ↦ χ.toAddChar x • K.indicator (fun _ ↦ (1 : ℂ)) x) μ := by
     simpa [AddChar.map_neg_eq_inv] using (fourierIntegral_convergent_iff (-χ)).2 hg
-  have h0 : fourierIntegral μ (hf.toL1 _) χ = 0 := DFunLike.congr_fun h (toConv (hf.toL1 _))
+  have h0 : fourierIntegral μ (hf.toL1 _) χ = 0 := DFunLike.congr_fun h (toL1Conv (hf.toL1 _))
   rw [fourierIntegral_congr_ae hf.coeFn_toL1, fourierIntegral_toAddChar_smul, sub_self] at h0
   simp only [fourierIntegral, toAddChar_zero_apply, one_smul,
     integral_indicator_const _ hK'.measurableSet, smul_eq_zero, one_ne_zero, or_false] at h0
@@ -90,18 +90,18 @@ theorem toWeakDual_fourierIntegralCLM_mem_characterSpace (χ : AddPontryaginDual
 /-- The character of the Banach algebra `L¹(G)` associated with `χ : AddPontryaginDual G`,
 namely `f ↦ fourierIntegral μ f χ`. -/
 noncomputable def toCharacterSpace (χ : AddPontryaginDual G) :
-    characterSpace ℂ (WithConv (Lp ℂ 1 μ)) :=
+    characterSpace ℂ (L1Conv ℂ μ) :=
   ⟨_, toWeakDual_fourierIntegralCLM_mem_characterSpace μ χ⟩
 
 @[simp]
-theorem toCharacterSpace_apply (χ : AddPontryaginDual G) (f : WithConv (Lp ℂ 1 μ)) :
-    toCharacterSpace μ χ f = fourierIntegral μ f.ofConv χ :=
+theorem toCharacterSpace_apply (χ : AddPontryaginDual G) (f : L1Conv ℂ μ) :
+    toCharacterSpace μ χ f = fourierIntegral μ f.ofL1Conv χ :=
   rfl
 
-private theorem exists_apply_ne_zero (Φ : characterSpace ℂ (WithConv (Lp ℂ 1 μ))) :
-    ∃ f : Lp ℂ 1 μ, Φ (toConv f) ≠ 0 := by
+private theorem exists_apply_ne_zero (Φ : characterSpace ℂ (L1Conv ℂ μ)) :
+    ∃ f : Lp ℂ 1 μ, Φ (toL1Conv f) ≠ 0 := by
   by_contra! h
-  exact Φ.2.1 (ContinuousLinearMap.ext fun f ↦ h f.ofConv)
+  exact Φ.2.1 (ContinuousLinearMap.ext fun f ↦ h f.ofL1Conv)
 
 private theorem continuous_mk_vadd (f : Lp ℂ 1 μ) :
     Continuous fun a : G ↦ DomAddAct.mk a +ᵥ f :=
@@ -129,8 +129,8 @@ theorem toCharacterSpace_injective : Function.Injective (toCharacterSpace μ) :=
   intro χ η h
   obtain ⟨f, hf⟩ := exists_apply_ne_zero μ (toCharacterSpace μ χ)
   refine toAddChar_injective (DFunLike.ext _ _ fun a ↦ Circle.ext ?_)
-  have h1 := DFunLike.congr_fun h (toConv (DomAddAct.mk a +ᵥ f))
-  have h2 := DFunLike.congr_fun h (toConv f)
+  have h1 := DFunLike.congr_fun h (toL1Conv (DomAddAct.mk a +ᵥ f))
+  have h2 := DFunLike.congr_fun h (toL1Conv f)
   simp only [toCharacterSpace_apply, fourierIntegral_coeFn_vadd,
     Circle.smul_def, smul_eq_mul] at h1 h2 hf
   rw [← h2] at h1
@@ -141,26 +141,26 @@ theorem toCharacterSpace_surjective : Function.Surjective (toCharacterSpace μ) 
   intro Φ
   obtain ⟨f, hf⟩ := exists_apply_ne_zero μ Φ
   -- Set `ψ a = Φ (τ_a f) / Φ f`. Then `Φ (τ_a g) = ψ a * Φ g` for all `g`, by `L1.translate_conv`.
-  have key (a : G) (g : Lp ℂ 1 μ) : Φ (toConv (DomAddAct.mk a +ᵥ g)) =
-      Φ (toConv (DomAddAct.mk a +ᵥ f)) / Φ (toConv f) * Φ (toConv g) := by
-    rw [div_mul_eq_mul_div, eq_div_iff hf, ← map_mul, ← map_mul, ← L1.toConv_conv,
-      ← L1.toConv_conv, ← L1.translate_conv, ← L1.translate_conv, L1.conv_comm]
+  have key (a : G) (g : Lp ℂ 1 μ) : Φ (toL1Conv (DomAddAct.mk a +ᵥ g)) =
+      Φ (toL1Conv (DomAddAct.mk a +ᵥ f)) / Φ (toL1Conv f) * Φ (toL1Conv g) := by
+    rw [div_mul_eq_mul_div, eq_div_iff hf, ← map_mul, ← map_mul, ← L1.toL1Conv_conv,
+      ← L1.toL1Conv_conv, ← L1.translate_conv, ← L1.translate_conv, L1.conv_comm]
   -- Hence `ψ` is an additive character. It is bounded, hence it has values in the unit circle.
   let ψ : AddChar G ℂ :=
-    { toFun := fun a ↦ Φ (toConv (DomAddAct.mk a +ᵥ f)) / Φ (toConv f)
+    { toFun := fun a ↦ Φ (toL1Conv (DomAddAct.mk a +ᵥ f)) / Φ (toL1Conv f)
       map_zero_eq_one' := by simp [div_self hf]
       map_add_eq_mul' := fun a b ↦ by
         simp only [DomAddAct.mk_add, ← vadd_vadd]
         rw [key b, mul_div_assoc, mul_comm] }
   have hψ (a : G) : ‖ψ a‖ = 1 := by
-    refine norm_addChar_eq_one (C := ‖CharacterSpace.toCLM Φ‖ * ‖f‖ / ‖Φ (toConv f)‖)
+    refine norm_addChar_eq_one (C := ‖CharacterSpace.toCLM Φ‖ * ‖f‖ / ‖Φ (toL1Conv f)‖)
       (fun x ↦ ?_) a
-    rw [show ψ x = Φ (toConv (DomAddAct.mk x +ᵥ f)) / Φ (toConv f) from rfl, norm_div]
+    rw [show ψ x = Φ (toL1Conv (DomAddAct.mk x +ᵥ f)) / Φ (toL1Conv f) from rfl, norm_div]
     gcongr
     exact ((CharacterSpace.toCLM Φ).le_opNorm _).trans_eq
-      (by rw [WithConv.norm_toConv, DomAddAct.norm_vadd_Lp])
+      (by rw [L1Conv.norm_toL1Conv, DomAddAct.norm_vadd_Lp])
   have hψc : Continuous ψ :=
-    ((map_continuous Φ).comp (WithConv.continuous_toConv.comp (continuous_mk_vadd μ f))).div_const _
+    ((map_continuous Φ).comp (L1Conv.continuous_toL1Conv.comp (continuous_mk_vadd μ f))).div_const _
   let ψ' : AddChar G Circle :=
     { toFun := fun a ↦ ⟨ψ a, mem_sphere_zero_iff_norm.2 (hψ a)⟩
       map_zero_eq_one' := Circle.ext ψ.map_zero_eq_one
@@ -168,33 +168,33 @@ theorem toCharacterSpace_surjective : Function.Surjective (toCharacterSpace μ) 
   refine ⟨ofAddChar ψ' (hψc.subtype_mk _), CharacterSpace.ext fun g ↦ mul_right_cancel₀ hf ?_⟩
   -- Apply `Φ` to the Bochner integral `g ⋆ f = ∫ y, g y • τ_{-y} f ∂μ`.
   let T : Lp ℂ 1 μ →L[ℂ] ℂ := (CharacterSpace.toCLM Φ).comp
-    ((WithConv.linearIsometryEquiv ℂ (Lp ℂ 1 μ)).symm : Lp ℂ 1 μ →L[ℂ] WithConv (Lp ℂ 1 μ))
-  calc toCharacterSpace μ (ofAddChar ψ' (hψc.subtype_mk _)) g * Φ (toConv f)
-    _ = ∫ y, ψ (-y) * g.ofConv y * Φ (toConv f) ∂μ := (integral_mul_const _ _).symm
-    _ = ∫ y, T (g.ofConv y • (DomAddAct.mk (-y) +ᵥ f)) ∂μ := by
+    ((L1Conv.linearIsometryEquiv ℂ μ).symm : Lp ℂ 1 μ →L[ℂ] L1Conv ℂ μ)
+  calc toCharacterSpace μ (ofAddChar ψ' (hψc.subtype_mk _)) g * Φ (toL1Conv f)
+    _ = ∫ y, ψ (-y) * g.ofL1Conv y * Φ (toL1Conv f) ∂μ := (integral_mul_const _ _).symm
+    _ = ∫ y, T (g.ofL1Conv y • (DomAddAct.mk (-y) +ᵥ f)) ∂μ := by
       refine integral_congr_ae (.of_forall fun y ↦ ?_)
       simp only [T, map_smul, smul_eq_mul]
-      rw [show ψ (-y) = Φ (toConv (DomAddAct.mk (-y) +ᵥ f)) / Φ (toConv f) from rfl,
+      rw [show ψ (-y) = Φ (toL1Conv (DomAddAct.mk (-y) +ᵥ f)) / Φ (toL1Conv f) from rfl,
         mul_right_comm, div_mul_cancel₀ _ hf, mul_comm]
       rfl
-    _ = Φ (g * toConv f) := T.integral_comp_comm (L1.integrable_smul_translate g.ofConv f)
-    _ = Φ g * Φ (toConv f) := map_mul Φ g _
+    _ = Φ (g * toL1Conv f) := T.integral_comp_comm (L1.integrable_smul_translate g.ofL1Conv f)
+    _ = Φ g * Φ (toL1Conv f) := map_mul Φ g _
 
 theorem continuous_toCharacterSpace : Continuous (toCharacterSpace μ) :=
   -- This amounts to the continuity of `fourierIntegral μ f` for all `f : Lp ℂ 1 μ`.
   (continuous_of_continuous_eval fun f ↦
-    continuous_fourierIntegral (L1.integrable_coeFn f.ofConv)).subtype_mk _
+    continuous_fourierIntegral (L1.integrable_coeFn f.ofL1Conv)).subtype_mk _
 
 /-- The evaluation map is jointly continuous on the character space of `L¹(G)`. -/
 private theorem continuous_eval_characterSpace :
-    Continuous fun p : characterSpace ℂ (WithConv (Lp ℂ 1 μ)) × WithConv (Lp ℂ 1 μ) ↦ p.1 p.2 := by
+    Continuous fun p : characterSpace ℂ (L1Conv ℂ μ) × L1Conv ℂ μ ↦ p.1 p.2 := by
   -- The characters are equicontinuous: `‖Φ g‖ ≤ ‖g‖`.
-  have hΦ (Φ : characterSpace ℂ (WithConv (Lp ℂ 1 μ))) (g : WithConv (Lp ℂ 1 μ)) :
+  have hΦ (Φ : characterSpace ℂ (L1Conv ℂ μ)) (g : L1Conv ℂ μ) :
       ‖Φ g‖ ≤ ‖g‖ := by
     obtain ⟨χ, rfl⟩ := toCharacterSpace_surjective μ Φ
-    exact norm_fourierIntegral_coeFn_le g.ofConv χ
+    exact norm_fourierIntegral_coeFn_le g.ofL1Conv χ
   refine continuous_iff_continuousAt.2 fun ⟨Φ₀, g₀⟩ ↦ ?_
-  have h0 : Continuous fun p : characterSpace ℂ (WithConv (Lp ℂ 1 μ)) × WithConv (Lp ℂ 1 μ) ↦
+  have h0 : Continuous fun p : characterSpace ℂ (L1Conv ℂ μ) × L1Conv ℂ μ ↦
       ‖p.2 - g₀‖ + ‖p.1 g₀ - Φ₀ g₀‖ :=
     ((continuous_snd.sub continuous_const).norm).add
       ((((eval_continuous g₀).comp continuous_subtype_val).comp continuous_fst).sub
@@ -213,22 +213,22 @@ theorem isHomeomorph_toCharacterSpace : IsHomeomorph (toCharacterSpace μ) := by
   -- of `G` associated with `Φ` close to `Φ₀` is `x ↦ Φ (τ_x f) / Φ f`, which is jointly
   -- continuous in `(Φ, x)` since `x ↦ τ_x f` is continuous and the characters are equicontinuous.
   let e := Equiv.ofBijective _ ⟨toCharacterSpace_injective μ, toCharacterSpace_surjective μ⟩
-  have he (Φ : characterSpace ℂ (WithConv (Lp ℂ 1 μ))) (g : Lp ℂ 1 μ) :
-      fourierIntegral μ g (e.symm Φ) = Φ (toConv g) :=
-    DFunLike.congr_fun (e.apply_symm_apply Φ) (toConv g)
-  suffices h : Continuous fun p : characterSpace ℂ (WithConv (Lp ℂ 1 μ)) × G ↦
+  have he (Φ : characterSpace ℂ (L1Conv ℂ μ)) (g : Lp ℂ 1 μ) :
+      fourierIntegral μ g (e.symm Φ) = Φ (toL1Conv g) :=
+    DFunLike.congr_fun (e.apply_symm_apply Φ) (toL1Conv g)
+  suffices h : Continuous fun p : characterSpace ℂ (L1Conv ℂ μ) × G ↦
       ((e.symm p.1).toAddChar p.2 : ℂ) from
     isHomeomorph_iff_exists_inverse.2 ⟨continuous_toCharacterSpace μ, e.symm,
       e.symm_apply_apply, e.apply_symm_apply, continuous_of_continuous_uncurry _
         (h.subtype_mk fun p ↦ ((e.symm p.1).toAddChar p.2).2)⟩
   refine continuous_iff_continuousAt.2 fun ⟨Φ₀, x₀⟩ ↦ ?_
   obtain ⟨f, hf⟩ := exists_apply_ne_zero μ Φ₀
-  have hf' : Continuous fun p : characterSpace ℂ (WithConv (Lp ℂ 1 μ)) × G ↦ p.1 (toConv f) :=
-    ((eval_continuous (toConv f)).comp continuous_subtype_val).comp continuous_fst
-  have hc : ContinuousAt (fun p : characterSpace ℂ (WithConv (Lp ℂ 1 μ)) × G ↦
-      p.1 (toConv (DomAddAct.mk p.2 +ᵥ f)) / p.1 (toConv f)) (Φ₀, x₀) :=
+  have hf' : Continuous fun p : characterSpace ℂ (L1Conv ℂ μ) × G ↦ p.1 (toL1Conv f) :=
+    ((eval_continuous (toL1Conv f)).comp continuous_subtype_val).comp continuous_fst
+  have hc : ContinuousAt (fun p : characterSpace ℂ (L1Conv ℂ μ) × G ↦
+      p.1 (toL1Conv (DomAddAct.mk p.2 +ᵥ f)) / p.1 (toL1Conv f)) (Φ₀, x₀) :=
     ((continuous_eval_characterSpace μ).comp (continuous_fst.prodMk
-      (WithConv.continuous_toConv.comp ((continuous_mk_vadd μ f).comp continuous_snd)))
+      (L1Conv.continuous_toL1Conv.comp ((continuous_mk_vadd μ f).comp continuous_snd)))
       ).continuousAt.div hf'.continuousAt hf
   refine hc.congr ?_
   filter_upwards [hf'.continuousAt.eventually_ne hf] with p hp
@@ -236,7 +236,7 @@ theorem isHomeomorph_toCharacterSpace : IsHomeomorph (toCharacterSpace μ) := by
 
 /-- The Pontryagin dual of `G` is homeomorphic to the character space of `L¹(G)`. -/
 noncomputable def characterSpaceHomeomorph :
-    AddPontryaginDual G ≃ₜ characterSpace ℂ (WithConv (Lp ℂ 1 μ)) :=
+    AddPontryaginDual G ≃ₜ characterSpace ℂ (L1Conv ℂ μ) :=
   IsHomeomorph.homeomorph _ (isHomeomorph_toCharacterSpace μ)
 
 @[simp]

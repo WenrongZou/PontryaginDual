@@ -30,7 +30,7 @@ all follow from the identification of `AddPontryaginDual G` with the character s
 ## Main definitions
 
 * `AddPontryaginDual.fourierL1 μ`: the Fourier transform as a non-unital `⋆`-algebra homomorphism
-  `WithConv (Lp ℂ 1 μ) →⋆ₙₐ[ℂ] C₀(AddPontryaginDual G, ℂ)`.
+  `L1Conv ℂ μ →⋆ₙₐ[ℂ] C₀(AddPontryaginDual G, ℂ)`.
 
 ## Main statements
 
@@ -47,7 +47,7 @@ all follow from the identification of `AddPontryaginDual G` with the character s
 
 @[expose] public section
 
-open MeasureTheory Measure Filter Topology WeakDual WithConv
+open MeasureTheory Measure Filter Topology WeakDual L1Conv
 open scoped ZeroAtInfty ENNReal
 
 namespace AddPontryaginDual
@@ -62,22 +62,22 @@ private theorem isCompact_setOf_le_norm_fourierIntegral (f : Lp ℂ 1 μ) {ε : 
     IsCompact {χ : AddPontryaginDual G | ε ≤ ‖fourierIntegral μ f χ‖} := by
   -- `characterSpace ℂ L¹(G) ∪ {0}` is weak-* closed and contained in the unit ball, hence
   -- it is weak-* compact by the Banach–Alaoglu theorem.
-  have hK : IsCompact (characterSpace ℂ (WithConv (Lp ℂ 1 μ)) ∪ {0}) := by
-    refine (WeakDual.isCompact_closedBall (0 : StrongDual ℂ (WithConv (Lp ℂ 1 μ))) 1
+  have hK : IsCompact (characterSpace ℂ (L1Conv ℂ μ) ∪ {0}) := by
+    refine (WeakDual.isCompact_closedBall (0 : StrongDual ℂ (L1Conv ℂ μ)) 1
       ).of_isClosed_subset (CharacterSpace.union_zero_isClosed ℂ _) ?_
     rintro Φ (hΦ | rfl)
     · obtain ⟨χ, hχ⟩ := toCharacterSpace_surjective μ ⟨Φ, hΦ⟩
       obtain rfl := congrArg Subtype.val hχ
       simpa using ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦
-        (norm_fourierIntegral_coeFn_le f.ofConv χ).trans_eq (one_mul _).symm
+        (norm_fourierIntegral_coeFn_le f.ofL1Conv χ).trans_eq (one_mul _).symm
     · simp
   -- The set `{Φ | ε ≤ ‖Φ f‖}` is weak-* closed and does not contain `0`.
   have he : IsEmbedding fun χ : AddPontryaginDual G ↦
-      (toCharacterSpace μ χ : WeakDual ℂ (WithConv (Lp ℂ 1 μ))) :=
+      (toCharacterSpace μ χ : WeakDual ℂ (L1Conv ℂ μ)) :=
     IsEmbedding.subtypeVal.comp (characterSpaceHomeomorph μ).isEmbedding
-  refine (he.isCompact_preimage_iff (K := (characterSpace ℂ (WithConv (Lp ℂ 1 μ)) ∪ {0}) ∩
-    {Φ | ε ≤ ‖Φ (toConv f)‖}) ?_).2 (hK.inter_right (isClosed_le continuous_const
-      (eval_continuous (toConv f)).norm)) |>.of_isClosed_subset ?_ ?_
+  refine (he.isCompact_preimage_iff (K := (characterSpace ℂ (L1Conv ℂ μ) ∪ {0}) ∩
+    {Φ | ε ≤ ‖Φ (toL1Conv f)‖}) ?_).2 (hK.inter_right (isClosed_le continuous_const
+      (eval_continuous (toL1Conv f)).norm)) |>.of_isClosed_subset ?_ ?_
   · rintro Φ ⟨hΦ | rfl, hΦε⟩
     · obtain ⟨χ, hχ⟩ := toCharacterSpace_surjective μ ⟨Φ, hΦ⟩
       exact ⟨χ, congrArg Subtype.val hχ⟩
@@ -131,42 +131,42 @@ theorem tendsto_fourierIntegral_cocompact {f : G → E} (hf : Integrable f μ) :
 
 /-- The Fourier transform as a homomorphism of non-unital `⋆`-algebras from `L¹(G)` to the
 continuous functions on the Pontryagin dual vanishing at infinity. -/
-noncomputable def fourierL1 : WithConv (Lp ℂ 1 μ) →⋆ₙₐ[ℂ] C₀(AddPontryaginDual G, ℂ) where
+noncomputable def fourierL1 : L1Conv ℂ μ →⋆ₙₐ[ℂ] C₀(AddPontryaginDual G, ℂ) where
   toFun f :=
-    ⟨⟨fourierIntegral μ f.ofConv, continuous_fourierIntegral (L1.integrable_coeFn f.ofConv)⟩,
-      tendsto_fourierIntegral_cocompact μ (L1.integrable_coeFn f.ofConv)⟩
-  map_smul' c f := by ext χ; exact fourierIntegral_coeFn_smul c f.ofConv χ
+    ⟨⟨fourierIntegral μ f.ofL1Conv, continuous_fourierIntegral (L1.integrable_coeFn f.ofL1Conv)⟩,
+      tendsto_fourierIntegral_cocompact μ (L1.integrable_coeFn f.ofL1Conv)⟩
+  map_smul' c f := by ext χ; exact fourierIntegral_coeFn_smul c f.ofL1Conv χ
   map_zero' := by ext χ; exact fourierIntegral_coeFn_zero χ
-  map_add' f g := by ext χ; exact fourierIntegral_coeFn_add f.ofConv g.ofConv χ
-  map_mul' f g := by ext χ; exact fourierIntegral_conv f.ofConv g.ofConv χ
-  map_star' f := by ext χ; exact fourierIntegral_involution f.ofConv χ
+  map_add' f g := by ext χ; exact fourierIntegral_coeFn_add f.ofL1Conv g.ofL1Conv χ
+  map_mul' f g := by ext χ; exact fourierIntegral_conv f.ofL1Conv g.ofL1Conv χ
+  map_star' f := by ext χ; exact fourierIntegral_involution f.ofL1Conv χ
 
 @[simp]
-theorem fourierL1_apply (f : WithConv (Lp ℂ 1 μ)) (χ : AddPontryaginDual G) :
-    fourierL1 μ f χ = fourierIntegral μ f.ofConv χ :=
+theorem fourierL1_apply (f : L1Conv ℂ μ) (χ : AddPontryaginDual G) :
+    fourierL1 μ f χ = fourierIntegral μ f.ofL1Conv χ :=
   rfl
 
 @[simp]
-theorem fourierL1_toConv (f : Lp ℂ 1 μ) (χ : AddPontryaginDual G) :
-    fourierL1 μ (toConv f) χ = fourierIntegral μ f χ :=
+theorem fourierL1_toL1Conv (f : Lp ℂ 1 μ) (χ : AddPontryaginDual G) :
+    fourierL1 μ (toL1Conv f) χ = fourierIntegral μ f χ :=
   rfl
 
-theorem norm_fourierL1_le (f : WithConv (Lp ℂ 1 μ)) : ‖fourierL1 μ f‖ ≤ ‖f‖ := by
+theorem norm_fourierL1_le (f : L1Conv ℂ μ) : ‖fourierL1 μ f‖ ≤ ‖f‖ := by
   rw [← ZeroAtInftyContinuousMap.norm_toBCF_eq_norm,
     BoundedContinuousFunction.norm_le (norm_nonneg f)]
-  exact fun χ ↦ norm_fourierIntegral_coeFn_le f.ofConv χ
+  exact fun χ ↦ norm_fourierIntegral_coeFn_le f.ofL1Conv χ
 
 /-- The Fourier transforms of the elements of `L¹(G)` separate the points of the Pontryagin
 dual. -/
 theorem exists_fourierL1_ne {χ η : AddPontryaginDual G} (h : χ ≠ η) :
-    ∃ f : WithConv (Lp ℂ 1 μ), fourierL1 μ f χ ≠ fourierL1 μ f η := by
+    ∃ f : L1Conv ℂ μ, fourierL1 μ f χ ≠ fourierL1 μ f η := by
   -- This is `toCharacterSpace_injective`.
   by_contra! h'
   exact h (toCharacterSpace_injective μ (CharacterSpace.ext h'))
 
 /-- The Fourier transforms of the elements of `L¹(G)` do not vanish simultaneously. -/
 theorem exists_fourierL1_ne_zero (χ : AddPontryaginDual G) :
-    ∃ f : WithConv (Lp ℂ 1 μ), fourierL1 μ f χ ≠ 0 := by
+    ∃ f : L1Conv ℂ μ, fourierL1 μ f χ ≠ 0 := by
   by_contra! h
   exact (toCharacterSpace μ χ).2.1 (ContinuousLinearMap.ext h)
 
@@ -184,32 +184,32 @@ theorem denseRange_fourierL1 : DenseRange (fourierL1 μ) := by
 
 /-- The quasispectrum of an element of `L¹(G)` is the range of its Fourier transform, together
 with `0`. -/
-theorem quasispectrum_eq_insert_zero_range_fourierL1 (f : WithConv (Lp ℂ 1 μ)) :
+theorem quasispectrum_eq_insert_zero_range_fourierL1 (f : L1Conv ℂ μ) :
     quasispectrum ℂ f = insert 0 (Set.range (fourierL1 μ f)) := by
   refine Set.Subset.antisymm (fun z hz ↦ ?_) (Set.insert_subset (quasispectrum.zero_mem ℂ f) ?_)
   · -- The spectrum of an element of a commutative unital Banach algebra is the set of its values
     -- under the characters. Apply this to the unitization of `L¹(G)` with the `L¹` norm: the
     -- restriction to `L¹(G)` of a character `Ψ` is either `0` or a character of `L¹(G)`.
-    let : NormedCommRing (WithLp 1 (Unitization ℂ (WithConv (Lp ℂ 1 μ)))) :=
+    let : NormedCommRing (WithLp 1 (Unitization ℂ (L1Conv ℂ μ))) :=
       { WithLp.instUnitizationNormedRing with
         mul_comm := fun x y ↦ WithLp.ofLp_injective _ (mul_comm _ _) }
-    have hz' : z ∈ spectrum ℂ (WithLp.toLp 1 (f : Unitization ℂ (WithConv (Lp ℂ 1 μ)))) := by
-      rw [← AlgEquiv.spectrum_eq (WithLp.unitizationAlgEquiv (𝕜 := ℂ) (A := WithConv (Lp ℂ 1 μ)) ℂ)]
+    have hz' : z ∈ spectrum ℂ (WithLp.toLp 1 (f : Unitization ℂ (L1Conv ℂ μ))) := by
+      rw [← AlgEquiv.spectrum_eq (WithLp.unitizationAlgEquiv (𝕜 := ℂ) (A := L1Conv ℂ μ) ℂ)]
       exact Unitization.quasispectrum_eq_spectrum_inr ℂ f ▸ hz
     obtain ⟨Ψ, rfl⟩ := CharacterSpace.mem_spectrum_iff_exists.1 hz'
-    let Φ : StrongDual ℂ (WithConv (Lp ℂ 1 μ)) := LinearMap.mkContinuous
-      { toFun g :=  Ψ (WithLp.toLp 1 (g : Unitization ℂ (WithConv (Lp ℂ 1 μ))))
+    let Φ : StrongDual ℂ (L1Conv ℂ μ) := LinearMap.mkContinuous
+      { toFun g :=  Ψ (WithLp.toLp 1 (g : Unitization ℂ (L1Conv ℂ μ)))
         map_add' g h := by rw [Unitization.inr_add, WithLp.toLp_add, map_add]
         map_smul' c g := by rw [Unitization.inr_smul, WithLp.toLp_smul, map_smul]; rfl }
       ‖CharacterSpace.toCLM Ψ‖ fun g ↦ ((CharacterSpace.toCLM Ψ).le_opNorm _).trans_eq
         (by rw [WithLp.unitization_norm_inr])
     by_cases hΦ : StrongDual.toWeakDual Φ = 0
     · exact Or.inl (DFunLike.congr_fun hΦ f)
-    · have hmul (g h : WithConv (Lp ℂ 1 μ)) : Φ (g * h) = Φ g * Φ h := by
+    · have hmul (g h : L1Conv ℂ μ) : Φ (g * h) = Φ g * Φ h := by
         change Ψ (WithLp.toLp 1
-          ((g * h : WithConv (Lp ℂ 1 μ)) : Unitization ℂ (WithConv (Lp ℂ 1 μ)))) = _
+          ((g * h : L1Conv ℂ μ) : Unitization ℂ (L1Conv ℂ μ))) = _
         rw [Unitization.inr_mul]
-        exact map_mul Ψ (WithLp.toLp 1 (g : Unitization ℂ (WithConv (Lp ℂ 1 μ)))) (WithLp.toLp 1 _)
+        exact map_mul Ψ (WithLp.toLp 1 (g : Unitization ℂ (L1Conv ℂ μ))) (WithLp.toLp 1 _)
       obtain ⟨χ, hχ⟩ := toCharacterSpace_surjective μ ⟨StrongDual.toWeakDual Φ, hΦ, hmul⟩
       exact Or.inr ⟨χ, DFunLike.congr_fun hχ f⟩
   · rintro _ ⟨χ, rfl⟩
@@ -218,8 +218,8 @@ theorem quasispectrum_eq_insert_zero_range_fourierL1 (f : WithConv (Lp ℂ 1 μ)
 
 /-- The spectral radius of an element of `L¹(G)` is the uniform norm of its Fourier
 transform. -/
-theorem spectralRadius_inr_eq_nnnorm_fourierL1 (f : WithConv (Lp ℂ 1 μ)) :
-    spectralRadius ℂ (f : Unitization ℂ (WithConv (Lp ℂ 1 μ))) = ‖fourierL1 μ f‖₊ := by
+theorem spectralRadius_inr_eq_nnnorm_fourierL1 (f : L1Conv ℂ μ) :
+    spectralRadius ℂ (f : Unitization ℂ (L1Conv ℂ μ)) = ‖fourierL1 μ f‖₊ := by
   have hbdd : BddAbove (Set.range fun χ ↦ ‖fourierL1 μ f χ‖₊) :=
     ⟨‖fourierL1 μ f‖₊, Set.forall_mem_range.2 (fourierL1 μ f).toBCF.nnnorm_coe_le_nnnorm⟩
   rw [spectralRadius, Unitization.quasispectrum_inr_eq ℂ ℂ f,
@@ -242,8 +242,8 @@ theorem ae_eq_zero_of_fourierIntegralInv_eq_zero {ν : Measure (AddPontryaginDua
   -- `fourierL1 μ`, hence for all continuous functions `Φ` vanishing at infinity.
   borelize G
   let μ : Measure G := Measure.addHaar
-  have h1 (f : WithConv (Lp ℂ 1 μ)) : ∫ χ, fourierL1 μ f χ * F χ ∂ν = 0 := by
-    have := integral_fourierIntegral_mul (ν := ν) (L1.integrable_coeFn f.ofConv) hF
+  have h1 (f : L1Conv ℂ μ) : ∫ χ, fourierL1 μ f χ * F χ ∂ν = 0 := by
+    have := integral_fourierIntegral_mul (ν := ν) (L1.integrable_coeFn f.ofL1Conv) hF
     rw [h] at this
     simpa using this
   have h2 (Φ : C₀(AddPontryaginDual G, ℂ)) : ∫ χ, Φ χ * F χ ∂ν = 0 :=

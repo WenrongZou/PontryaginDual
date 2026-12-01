@@ -11,7 +11,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.DomAct.Continuous
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
-public import PontryaginDuality.Mathlib.Analysis.Normed.WithConv
+public import PontryaginDuality.Convolution.L1Conv
 
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import PontryaginDuality.Mathlib.MeasureTheory.Function.ContinuousMapDense
@@ -21,9 +21,8 @@ import PontryaginDuality.Mathlib.MeasureTheory.Function.ContinuousMapDense
 
 For a locally compact additive group `G` with Haar measure `μ`, we define the convolution
 `MeasureTheory.L1.conv f g = ∫ y, f y • τ_y g ∂μ` of `f, g ∈ Lp 𝕜 1 μ` and, for commutative `G`, the
-involution `MeasureTheory.L1.involution f = (x ↦ conj (f (-x)))`. They make
-`WithConv (Lp 𝕜 1 μ)` a non-unital normed ring, which is commutative if `G` is, and a normed
-`⋆`-ring if `G` is commutative.
+involution `MeasureTheory.L1.involution f = (x ↦ conj (f (-x)))`. They make `L1Conv 𝕜 μ` a
+non-unital normed ring, and a commutative normed `⋆`-ring if `G` is commutative.
 
 ## Implementation notes
 
@@ -31,7 +30,7 @@ The product is an `L¹(G)`-valued Bochner integral rather than `MeasureTheory.co
 integrability and associativity lemmas need `[SFinite μ]` and `[MeasurableAdd₂ G]`; these fail for
 general locally compact groups. `coeFn_conv_of_hasCompactSupport` relates the two.
 
-The algebra structure lives on the type synonym `WithConv (Lp 𝕜 1 μ)`: `Lp 𝕜 1 μ` already carries
+The algebra structure lives on the type synonym `L1Conv 𝕜 μ`: `Lp 𝕜 1 μ` already carries
 the pointwise `Star`, which is not the involution of `L¹(G)`.
 
 ## TODO
@@ -42,7 +41,7 @@ the pointwise `Star`, which is not the involution of `L¹(G)`.
 
 @[expose] public section
 
-open MeasureTheory Measure Filter Topology WithConv
+open MeasureTheory Measure Filter Topology L1Conv
 open scoped ENNReal ComplexConjugate Convolution
 
 namespace MeasureTheory.L1
@@ -155,38 +154,38 @@ theorem conv_assoc (f g h : Lp 𝕜 1 μ) : conv (conv f g) h = conv f (conv g h
       simp only [smul_conv, ← translate_conv]
       rfl
 
-/-- The convolution product on `WithConv (Lp 𝕜 1 μ)`. -/
-noncomputable instance instMul : Mul (WithConv (Lp 𝕜 1 μ)) where
-  mul f g := toConv (conv f.ofConv g.ofConv)
+/-- The convolution product on `L1Conv 𝕜 μ`. -/
+noncomputable instance instMul : Mul (L1Conv 𝕜 μ) where
+  mul f g := toL1Conv (conv f.ofL1Conv g.ofL1Conv)
 
 omit [LocallyCompactSpace G] [μ.Regular] in
 @[simp]
-theorem ofConv_mul (f g : WithConv (Lp 𝕜 1 μ)) : (f * g).ofConv = conv f.ofConv g.ofConv :=
+theorem ofL1Conv_mul (f g : L1Conv 𝕜 μ) : (f * g).ofL1Conv = conv f.ofL1Conv g.ofL1Conv :=
   rfl
 
 omit [LocallyCompactSpace G] [μ.Regular] in
-theorem toConv_conv (f g : Lp 𝕜 1 μ) : toConv (conv f g) = toConv f * toConv g :=
+theorem toL1Conv_conv (f g : Lp 𝕜 1 μ) : toL1Conv (conv f g) = toL1Conv f * toL1Conv g :=
   rfl
 
-noncomputable instance instNonUnitalNormedRing : NonUnitalNormedRing (WithConv (Lp 𝕜 1 μ)) where
-  __ := (inferInstance : NormedAddCommGroup (WithConv (Lp 𝕜 1 μ)))
-  left_distrib f g h := WithConv.ext (conv_add f.ofConv g.ofConv h.ofConv)
-  right_distrib f g h := WithConv.ext (add_conv f.ofConv g.ofConv h.ofConv)
-  zero_mul f := WithConv.ext (zero_conv f.ofConv)
-  mul_zero f := WithConv.ext (conv_zero f.ofConv)
-  mul_assoc f g h := WithConv.ext (conv_assoc f.ofConv g.ofConv h.ofConv)
-  norm_mul_le f g := norm_conv_le f.ofConv g.ofConv
+noncomputable instance instNonUnitalNormedRing : NonUnitalNormedRing (L1Conv 𝕜 μ) where
+  __ := (inferInstance : NormedAddCommGroup (L1Conv 𝕜 μ))
+  left_distrib f g h := L1Conv.ext (conv_add f.ofL1Conv g.ofL1Conv h.ofL1Conv)
+  right_distrib f g h := L1Conv.ext (add_conv f.ofL1Conv g.ofL1Conv h.ofL1Conv)
+  zero_mul f := L1Conv.ext (zero_conv f.ofL1Conv)
+  mul_zero f := L1Conv.ext (conv_zero f.ofL1Conv)
+  mul_assoc f g h := L1Conv.ext (conv_assoc f.ofL1Conv g.ofL1Conv h.ofL1Conv)
+  norm_mul_le f g := norm_conv_le f.ofL1Conv g.ofL1Conv
 
-instance instIsScalarTower : IsScalarTower 𝕜 (WithConv (Lp 𝕜 1 μ)) (WithConv (Lp 𝕜 1 μ)) where
-  smul_assoc c f g := WithConv.ext (smul_conv c f.ofConv g.ofConv)
+instance instIsScalarTower : IsScalarTower 𝕜 (L1Conv 𝕜 μ) (L1Conv 𝕜 μ) where
+  smul_assoc c f g := L1Conv.ext (smul_conv c f.ofL1Conv g.ofL1Conv)
 
-instance instSMulCommClass : SMulCommClass 𝕜 (WithConv (Lp 𝕜 1 μ)) (WithConv (Lp 𝕜 1 μ)) where
-  smul_comm c f g := WithConv.ext (conv_smul c f.ofConv g.ofConv).symm
+instance instSMulCommClass : SMulCommClass 𝕜 (L1Conv 𝕜 μ) (L1Conv 𝕜 μ) where
+  smul_comm c f g := L1Conv.ext (conv_smul c f.ofL1Conv g.ofL1Conv).symm
 
 theorem continuous_conv : Continuous fun p : Lp 𝕜 1 μ × Lp 𝕜 1 μ ↦ conv p.1 p.2 :=
-  continuous_ofConv.comp ((continuous_toConv.comp continuous_fst).mul
-    (continuous_toConv.comp continuous_snd) :
-      Continuous fun p : Lp 𝕜 1 μ × Lp 𝕜 1 μ ↦ toConv p.1 * toConv p.2)
+  continuous_ofL1Conv.comp ((continuous_toL1Conv.comp continuous_fst).mul
+    (continuous_toL1Conv.comp continuous_snd) :
+      Continuous fun p : Lp 𝕜 1 μ × Lp 𝕜 1 μ ↦ toL1Conv p.1 * toL1Conv p.2)
 
 /-- **Approximate units**: `u ⋆ f` is close to `f` if `u ≥ 0` has integral `1` and is supported
 near `0`. -/
@@ -283,8 +282,8 @@ theorem conv_comm (f g : Lp 𝕜 1 μ) : conv f g = conv g f := by
   exact (coeFn_conv_of_hasCompactSupport hψ hψ' hφ hφ').symm
 
 noncomputable instance instNonUnitalNormedCommRing :
-    NonUnitalNormedCommRing (WithConv (Lp 𝕜 1 μ)) where
-  mul_comm f g := WithConv.ext (conv_comm f.ofConv g.ofConv)
+    NonUnitalNormedCommRing (L1Conv 𝕜 μ) where
+  mul_comm f g := L1Conv.ext (conv_comm f.ofL1Conv g.ofL1Conv)
 
 /-- The involution `f ↦ (x ↦ conj (f (-x)))` of `L¹(G)`. -/
 noncomputable def involution (f : Lp 𝕜 1 μ) : Lp 𝕜 1 μ :=
@@ -354,27 +353,27 @@ theorem involution_conv (f g : Lp 𝕜 1 μ) :
       filter_upwards [coeFn_involution f] with y hy
       rw [hy]
 
-/-- The involution of `L¹(G)` as the `star` of `WithConv (Lp 𝕜 1 μ)`. -/
-noncomputable instance instStar : Star (WithConv (Lp 𝕜 1 μ)) where
-  star f := toConv (involution f.ofConv)
+/-- The involution of `L¹(G)` as the `star` of `L1Conv 𝕜 μ`. -/
+noncomputable instance instStar : Star (L1Conv 𝕜 μ) where
+  star f := toL1Conv (involution f.ofL1Conv)
 
 @[simp]
-theorem ofConv_star (f : WithConv (Lp 𝕜 1 μ)) : (star f).ofConv = involution f.ofConv :=
+theorem ofL1Conv_star (f : L1Conv 𝕜 μ) : (star f).ofL1Conv = involution f.ofL1Conv :=
   rfl
 
-theorem toConv_involution (f : Lp 𝕜 1 μ) : toConv (involution f) = star (toConv f) :=
+theorem toL1Conv_involution (f : Lp 𝕜 1 μ) : toL1Conv (involution f) = star (toL1Conv f) :=
   rfl
 
-noncomputable instance instStarRing : StarRing (WithConv (Lp 𝕜 1 μ)) where
-  star_involutive f := WithConv.ext (involution_involution f.ofConv)
-  star_mul f g := WithConv.ext ((involution_conv f.ofConv g.ofConv).trans (conv_comm _ _))
-  star_add f g := WithConv.ext (involution_add f.ofConv g.ofConv)
+noncomputable instance instStarRing : StarRing (L1Conv 𝕜 μ) where
+  star_involutive f := L1Conv.ext (involution_involution f.ofL1Conv)
+  star_mul f g := L1Conv.ext ((involution_conv f.ofL1Conv g.ofL1Conv).trans (conv_comm _ _))
+  star_add f g := L1Conv.ext (involution_add f.ofL1Conv g.ofL1Conv)
 
-instance instStarModule : StarModule 𝕜 (WithConv (Lp 𝕜 1 μ)) where
-  star_smul c f := WithConv.ext (involution_smul c f.ofConv)
+instance instStarModule : StarModule 𝕜 (L1Conv 𝕜 μ) where
+  star_smul c f := L1Conv.ext (involution_smul c f.ofL1Conv)
 
-instance instNormedStarGroup : NormedStarGroup (WithConv (Lp 𝕜 1 μ)) where
-  norm_star_le f := (norm_involution f.ofConv).le
+instance instNormedStarGroup : NormedStarGroup (L1Conv 𝕜 μ) where
+  norm_star_le f := (norm_involution f.ofL1Conv).le
 
 end AddCommGroup
 
